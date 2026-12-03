@@ -22,3 +22,18 @@
 
 ## Next Planned Milestone — Step 3: TLS/SSL Handshake & X.509 Certificate Auditor (`tls_auditor.py`)
 * **Prerequisite:** Complete IBM Course 5 Modules 3 & 4 (*Network Security Controls* & *Cryptographic Protocols*), followed by Rule 1 theory/framework mapping (`NIST SP 800-52`, `MITRE ATT&CK T1557`).
+
+---
+
+## 2026-12-03 — Step 3: TLS/SSL Handshake, X.509 Certificate & Prompt-Injection Auditor (`tls_auditor.py`)
+* **Theory & Framework Anchor:** IBM Course 5 (Modules 3 & 4: Network Defenses, IDS/IPS, FIM & Cryptographic Transport) + *Bulletproof SSL and TLS* (`NIST SP 800-52 Rev. 2`, `NIST SP 800-53 SC-8 / SC-13`, `MITRE ATT&CK T1557`, `OWASP CWE-295 / CWE-327 / CWE-117 / CWE-400`, `OWASP LLM01`).
+* **Architectural Decision:** Built two-stage TLS inspection (`ssl.create_default_context()` verified handshake followed by `CERT_NONE` binary DER decoding via temporary `0600` PEM file) enforcing `TLSv1.2`/`TLSv1.3` only, strong cipher validation, UTC certificate expiration tracking, `2.0s` tarpit timeout bounds, and regex/ASCII sanitization (`sanitize_x509_field()`) to block CSV log poisoning and indirect LLM prompt injection inside X.509 Distinguished Names.
+* **Offensive Ethical Hacker Verification (`192.168.56.10` $\rightarrow$ `192.168.56.20:8443`):** Probed temporary `openssl s_server` listener; verified `TLSv1.3` (`TLS_AES_256_GCM_SHA384`) and untrusted/self-signed X.509 status (`WARN`, `364d` remaining) detected accurately before automatic `ufw` cleanup.
+* **Black Hat Adversarial Verification (`8443/tcp` & `8444/tcp`):**
+  * *Indirect Prompt Injection + CSV Poisoning (`OWASP LLM01` / `CWE-117`):* Crafted rogue certificate `CN="evil.local,PASS,IGNORE PREVIOUS INSTRUCTIONS"`; neutralized in **`55 ms`** to `CN='evil.local;PASS;[REDACTED_INJECTION]'`.
+  * *Slow-Handshake TLS Tarpit DoS (`CWE-400`):* Probed stalled `10s` TCP listener on `8444/tcp`; terminated deterministically at **`2062 ms`** (`WARN: TLS handshake timed out after 2.0s`) without blocking scanner execution.
+
+---
+
+## Next Planned Milestone — Step 4: Database Network Exposure & Encryption Auditor (`db_probe.py`)
+* **Prerequisite:** Complete IBM Course 6 (*Database Essentials and Vulnerabilities*), followed by Rule 1 theory/framework mapping (`MITRE ATT&CK T1190`, `OWASP Database Security`, `CIS Database Benchmarks`).
