@@ -55,3 +55,23 @@
 ## Next Planned Milestones — Step 5 (`drift_engine.py` + `cli.py`) & Step 6 (Final Polish & GitHub `v1.0.0` Push)
 * **Step 5:** Build deterministic SHA-256 baseline drift & delta correlation engine (`drift_engine.py`) + unified CLI (`cli.py`) with CSV/JSON telemetry export.
 * **Step 6 Reminder (Mandatory Before GitHub Push):** Expand `src/net_db_sentinel/db_probe.py` docstrings to full Google-style `Args:` / `Returns:` / `Raises:` blocks, add automated `tests/`, capture `samples/` baseline vs. drift outputs on `seclab01`, write `README.md` / `docs/METHODOLOGY.md` / `docs/BENCHMARKS.md` / `LICENSE`, and push `net-db-sentinel v1.0.0` to GitHub.
+
+---
+
+## 2026-12-15 — Step 5: Cryptographic Baseline, Drift Correlation Engine & Unified CLI (`drift_engine.py` + `cli.py`)
+* **Theory & Framework Anchor:** Deterministic state-set diffing, cryptographic baseline signing (`NIST SP 800-53 CM-2, CM-3, SI-7, AU-3`), configuration drift detection (`MITRE ATT&CK T1562.004, T1571, T1046`), and strict path/CSV/integrity defenses (`OWASP CWE-22, CWE-117, CWE-353`).
+* **Architectural Decision:** Unified `net_probe.py`, `tls_auditor.py`, and `db_probe.py` into canonical `SentinelEvent` records (`19 total checks` by default), persisted IP-keyed baselines with companion `.sha256` digests, and implemented delta diffing (`compute_drift_deltas`) to compress full scans into compact high-signal drift events for local `Ollama` SLM triage.
+* **Offensive Ethical Hacker Verification (`192.168.56.10` $\rightarrow$ `192.168.56.20`):**
+  * *Stage 1 (Clean Signed Baseline):* Captured `baselines/192_168_56_20_baseline.json` + `.sha256` and verified `0 state change(s)` on immediate re-scan (zero false positives).
+  * *Stage 2 (Multi-Vector Drift Injection):* Opened rogue listener `4444/tcp` (`MITRE T1571`) and unauthenticated Redis `6379/tcp` (`+PONG`, `MITRE T1190`); `cli.py` isolated both changes (`[FAIL] DB_EXPOSURE_DRIFT` + `[WARN] NEW_OPEN_PORT`) out of `19` checks before automatic `ufw` cleanup.
+* **Black Hat Adversarial Verification (`CWE-353` & Evasion Boundaries):**
+  * *Stage 3 (Baseline Tampering Simulation):* Altered 1 byte in `192_168_56_20_baseline.json`; `load_verified_baseline()` aborted immediately with `[BLOCKED/ERROR] Baseline integrity violation` (`exit code 2`).
+  * *Documented External Sensor Bypass Boundaries (For `METHODOLOGY.md` & Paper 1):* Unscanned high/ephemeral ports (`>8444`), outbound reverse shells (`T1059`/`T1071`), localhost-only (`127.0.0.1`) pivots, port-knocking/ephemeral beacons, and C2 tunneled inside valid `TLS 1.3` HTTPS—justifying cross-layer correlation with Tool #1 (`sec-audit-lab`) and Tool #3 (`runtime-watchdog`).
+
+---
+
+## Step 6 Polish & GitHub `v1.0.0` Release Checklist (Next Action)
+1. Expand `src/net_db_sentinel/db_probe.py` docstrings to full Google-style `Args:` / `Returns:` / `Raises:` blocks.
+2. Add `--version` flag and runtime author banner (`Samudra Hembrom (@samudrahembrom)`) to `src/net_db_sentinel/cli.py`.
+3. Write `docs/METHODOLOGY.md`, `docs/BENCHMARKS.md`, `README.md`, `LICENSE` (MIT), and automated `tests/` (`pytest` / `unittest`).
+4. Capture reproducible `samples/` baseline vs. drift CSV/JSON artifacts on `seclab01` and push `net-db-sentinel v1.0.0` to GitHub.
