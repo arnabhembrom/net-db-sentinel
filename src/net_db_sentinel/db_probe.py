@@ -1,5 +1,9 @@
 """Deterministic Database Network Exposure & Encryption-in-Transit Auditor.
 
+Performs authorized, zero-driver, read-only wire handshakes against common
+relational and NoSQL database ports (PostgreSQL, MySQL/MariaDB, Redis, MongoDB)
+to detect external interface exposure, unauthenticated access, and missing TLS.
+
 Frameworks & Controls:
     - PTES / NIST SP 800-53 (AC-3): Enforces verified RoE target scope first
     - NIST SP 800-53 (AC-3, SC-7, SC-8): Auth enforcement, segmentation & TLS transit
@@ -23,10 +27,23 @@ DEFAULT_DB_PORTS: dict[int, str] = {5432: "postgresql", 3306: "mysql", 6379: "re
 _PG_SSL_REQUEST: bytes = struct.pack("!II", 8, 80877103)
 _MYSQL_CLIENT_SSL: int = 0x0800
 
-
 @dataclass(frozen=True)
 class DbFinding:
-    """Immutable telemetry record for an audited database service port."""
+    """Immutable telemetry record for an audited database service port.
+
+    Attributes:
+        target_ip: Authorized IPv4/IPv6 target address.
+        port: Audited TCP port number.
+        engine: Identified database engine name.
+        state: Socket reachability state (OPEN, CLOSED, or FILTERED).
+        tls_supported: True if TLS-in-transit is enabled, False if disabled, None if unknown.
+        auth_required: True if authentication is enforced, False if open, None if unknown.
+        banner: Sanitized wire greeting or response string.
+        status: Compliance verdict (PASS, WARN, or FAIL).
+        mitre_id: Mapped MITRE ATT&CK technique identifier.
+        control_ref: Mapped NIST SP 800-53 control identifier.
+        details: Human-readable security finding summary.
+    """
 
     target_ip: str
     port: int
@@ -40,9 +57,15 @@ class DbFinding:
     control_ref: str
     details: str
 
-
 def _probe_postgresql(sock: socket.socket) -> tuple[bool | None, bool | None, str, str, str]:
-    """Send PostgreSQL SSLRequest and classify TLS-in-transit support."""
+    """Send PostgreSQL SSLRequest and classify TLS-in-transit support.
+
+    Args:
+        sock: Connected TCP socket to target port 5432.
+
+    Returns:
+        Tuple of (tls_supported, auth_required, banner, status, details).
+    """
     sock.sendall(_PG_SSL_REQUEST)
     reply = sock.recv(16)
     if reply.startswith(b"S"):
@@ -52,9 +75,15 @@ def _probe_postgresql(sock: socket.socket) -> tuple[bool | None, bool | None, st
     banner = sanitize_x509_field(reply.decode("utf-8", errors="replace"))
     return None, None, banner or "UNKNOWN", "WARN", f"Unexpected service on PostgreSQL 5432/tcp (banner='{banner}')"
 
-
 def _probe_mysql(sock: socket.socket) -> tuple[bool | None, bool | None, str, str, str]:
-    """Parse MySQL HandshakeV10 server greeting for version and CLIENT_SSL flag."""
+    """Parse MySQL HandshakeV10 server greeting for version and CLIENT_SSL flag.
+
+    Args:
+        sock: Connected TCP socket to target port 3306.
+
+    Returns:
+        Tuple of (tls_supported, auth_required, banner, status, details).
+    """
     packet = sock.recv(MAX_DB_REPLY_BYTES)
     if len(packet) < 6:
         banner = sanitize_x509_field(packet.decode("utf-8", errors="replace"))
@@ -72,9 +101,15 @@ def _probe_mysql(sock: socket.socket) -> tuple[bool | None, bool | None, str, st
         return False, True, version_str, "FAIL", f"MySQL 3306/tcp exposed without CLIENT_SSL TLS support (version='{version_str}')"
     return tls_flag, True, version_str, "WARN", f"MySQL 3306/tcp reachable externally (TLS={tls_flag}, version='{version_str}')"
 
-
 def _probe_redis(sock: socket.socket) -> tuple[bool | None, bool | None, str, str, str]:
-    """Send read-only RESP PING command to verify Redis authentication enforcement."""
+    """Send read-only RESP PING command to verify Redis authentication enforcement.
+
+    Args:
+        sock: Connected TCP socket to target port 6379.
+
+    Returns:
+        Tuple of (tls_supported, auth_required, banner, status, details).
+    """
     sock.sendall(b"PING\r\n")
     reply = sock.recv(MAX_DB_REPLY_BYTES)
     clean_reply = sanitize_x509_field(reply.decode("utf-8", errors="replace"))
@@ -84,14 +119,33 @@ def _probe_redis(sock: socket.socket) -> tuple[bool | None, bool | None, str, st
         return False, True, clean_reply, "WARN", "Redis 6379/tcp reachable externally (auth required, bind strictly to 127.0.0.1)"
     return None, None, clean_reply or "UNKNOWN", "WARN", f"Unexpected response on Redis 6379/tcp (reply='{clean_reply}')"
 
-
 def _probe_mongodb(sock: socket.socket) -> tuple[bool | None, bool | None, str, str, str]:
-    """Detect externally reachable MongoDB socket (CIS MongoDB bindIp violation)."""
+    """Detect externally reachable MongoDB socket (CIS MongoDB bindIp violation).
+
+    Args:
+        sock: Connected TCP socket to target port 27017.
+
+    Returns:
+        Tuple of (tls_supported, auth_required, banner, status, details).
+    """
     return None, None, "MongoDB-Socket-Open", "WARN", "MongoDB 27017/tcp reachable externally (CIS violation: bind strictly to 127.0.0.1)"
 
-
 def audit_database_port(target_ip: str, port: int, policy: ScopePolicy, timeout: float = DEFAULT_DB_TIMEOUT_SEC) -> DbFinding:
-    """Audit a single authorized database port using read-only wire handshakes."""
+    """Audit a single authorized database port using read-only wire handshakes.
+
+    Args:
+        target_ip: Authorized IPv4/IPv6 target address.
+        port: Database TCP port number (5432, 3306, 6379, 27017).
+        policy: Verified ScopePolicy enforcing Rules-of-Engagement boundaries.
+        timeout: Bounded socket timeout in seconds (clamped to 0.5..5.0s; CWE-400).
+
+    Returns:
+        DbFinding dataclass summarizing exposure, TLS transit, auth, and compliance status.
+
+    Raises:
+        ValueError: If port number is outside valid TCP range 1..65535.
+        ScopeViolationError: If target_ip falls outside the verified RoE allowlist.
+    """
     ip_str = str(assert_target_authorized(target_ip, policy))
     if not (1 <= port <= 65535):
         raise ValueError(f"Invalid TCP port number: {port}")
@@ -116,8 +170,20 @@ def audit_database_port(target_ip: str, port: int, policy: ScopePolicy, timeout:
     control_ref = "NIST-AC-3" if auth_ok is False else ("NIST-SC-8" if tls_ok is False else "NIST-SC-7")
     return DbFinding(ip_str, port, engine, "OPEN", tls_ok, auth_ok, banner, status, mitre_id, control_ref, details)
 
-
 def scan_database_exposure(target_ip: str, policy: ScopePolicy, ports: tuple[int, ...] = tuple(DEFAULT_DB_PORTS.keys()), timeout: float = DEFAULT_DB_TIMEOUT_SEC) -> list[DbFinding]:
-    """Audit all configured database ports on an authorized target deterministically."""
+    """Audit all configured database ports on an authorized target deterministically.
+
+    Args:
+        target_ip: Authorized IPv4/IPv6 target address.
+        policy: Verified ScopePolicy enforcing Rules-of-Engagement boundaries.
+        ports: Tuple of database TCP ports to inspect.
+        timeout: Bounded per-port socket timeout in seconds.
+
+    Returns:
+        Port-sorted list of DbFinding telemetry objects.
+
+    Raises:
+        ScopeViolationError: If target_ip falls outside the verified RoE allowlist.
+    """
     assert_target_authorized(target_ip, policy)
     return [audit_database_port(target_ip, port, policy, timeout=timeout) for port in sorted(set(ports))]

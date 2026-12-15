@@ -1,0 +1,6 @@
+{
+  "target": "192.168.56.20",
+  "total_checks": 19,
+  "drift_count": 0,
+  "deltas": []
+}

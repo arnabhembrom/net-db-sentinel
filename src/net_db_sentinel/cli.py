@@ -33,6 +33,7 @@ def build_parser() -> argparse.ArgumentParser:
         prog="net-db-sentinel",
         description="Governance-Bounded Attack-Surface, TLS & Database Drift Auditor",
     )
+    parser.add_argument("--version", action="version", version="net-db-sentinel v1.0.0 | Author: Arnab Hembrom (@arnabhembrom)")
     parser.add_argument("--target", required=True, help="Authorized target IPv4/IPv6 address")
     parser.add_argument("--sni", default=None, help="Optional SNI hostname for TLS checks")
     parser.add_argument("--tls-ports", default="443,8443", help="Comma-separated TLS ports")
@@ -63,6 +64,9 @@ def main(argv: list[str] | None = None) -> int:
         ]
         db_res = scan_database_exposure(args.target, policy)
         events = normalize_findings(port_res, tls_res, db_res)
+
+        if not args.json_summary:
+            print("net-db-sentinel v1.0.0 | Author: Samudra Hembrom (@samudrahembrom) | Authorized Use Only")
 
         if args.export_csv:
             out_csv = export_telemetry_csv(events, project_root / args.export_csv, project_root)
