@@ -9,6 +9,20 @@
 
 ---
 
+## System Architecture
+
+```mermaid
+flowchart TD
+    A[CLI Entrypoint: cli.py] --> B{scope_guard.py<br/>SHA-256 RoE CIDR Gate}
+    B -- Out of Scope --> X[BLOCKED: ScopeViolationError]
+    B -- Authorized --> C[net_probe.py<br/>13 High-Risk TCP Ports]
+    B -- Authorized --> D[tls_auditor.py<br/>TLS 1.2/1.3 & DER X.509]
+    B -- Authorized --> E[db_probe.py<br/>Postgres / MySQL / Redis / Mongo]
+    C & D & E --> F[Sanitization Layer<br/>OWASP LLM01 & CWE-117]
+    F --> G[drift_engine.py<br/>SHA-256 Signed Baseline & Diff]
+    G --> H[Token-Compressed CSV & JSON<br/>Ready for Local Ollama SLM]
+```
+
 ## Key Capabilities
 * **Cryptographic `RoE` Scope Guardrail (`scope_guard.py`):** Verifies `configs/authorized_targets.json` against `authorized_targets.sha256` before opening any socket (`NIST AC-3`, `OWASP CWE-22`, `CWE-353`).
 * **Bounded TCP & Cleartext Service Probe (`net_probe.py`):** Audits 13 high-risk ports (`21`, `22`, `23`, `25`, `53`, `80`, `110`, `139`, `143`, `445`, `3389`, `5900`, `8080`) with strict `1.0s` timeouts and `<= 512-byte` banner sanitization (`MITRE T1046`, `CWE-400`).
@@ -17,6 +31,14 @@
 * **SHA-256 Signed Baseline & Drift Engine (`drift_engine.py`):** Detects `NEW_OPEN_PORT`, `DB_EXPOSURE_DRIFT`, `TLS_POSTURE_DRIFT`, and baseline tampering (`BaselineIntegrityError`), exporting `CWE-117` formula-safe CSVs and compact JSON deltas.
 
 ---
+
+## Verification & Live Telemetry Screenshots
+
+### 1. CLI Version & Security Unit Test Suite (`5/5 OK`)
+![CLI Version & Unit Tests](docs/images/unit_tests_and_cli.png)
+
+### 2. Live Signed Baseline Verification & SHA-256 Tamper Guard (`CWE-353`)
+![Signed Baseline & Tamper Guard](docs/images/drift_and_tamper_guard.png)
 
 ## Quick-Start User Instructions
 

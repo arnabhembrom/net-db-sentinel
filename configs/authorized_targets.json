@@ -1,6 +1,6 @@
 {
   "engagement_id": "SECLAB-ROE-2026-001",
-  "authorized_by": "Samudra Hembrom",
+  "authorized_by": "Arnab Hembrom",
   "legal_framework": "PTES Pre-Engagement / Authorized Isolated Lab Testing",
   "allowed_cidrs": [
     "192.168.56.0/24"

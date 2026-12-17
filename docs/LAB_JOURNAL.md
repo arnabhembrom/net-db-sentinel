@@ -72,6 +72,6 @@
 
 ## Step 6 Polish & GitHub `v1.0.0` Release Checklist (Next Action)
 1. Expand `src/net_db_sentinel/db_probe.py` docstrings to full Google-style `Args:` / `Returns:` / `Raises:` blocks.
-2. Add `--version` flag and runtime author banner (`Samudra Hembrom (@samudrahembrom)`) to `src/net_db_sentinel/cli.py`.
+2. Add `--version` flag and runtime author banner (`Arnab Hembrom (@arnabhembrom)`) to `src/net_db_sentinel/cli.py`.
 3. Write `docs/METHODOLOGY.md`, `docs/BENCHMARKS.md`, `README.md`, `LICENSE` (MIT), and automated `tests/` (`pytest` / `unittest`).
 4. Capture reproducible `samples/` baseline vs. drift CSV/JSON artifacts on `seclab01` and push `net-db-sentinel v1.0.0` to GitHub.

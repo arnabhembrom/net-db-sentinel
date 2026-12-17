@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}
 authors = [
-    {name = "Samudra Hembrom"}
+    {name = "Arnab Hembrom"}
 ]
 keywords = ["cybersecurity", "network-security", "attack-surface-management", "tls-audit", "database-security", "mitre-attack", "nist-800-53"]
 classifiers = [

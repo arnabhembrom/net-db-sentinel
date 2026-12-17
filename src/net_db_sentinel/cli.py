@@ -66,7 +66,7 @@ def main(argv: list[str] | None = None) -> int:
         events = normalize_findings(port_res, tls_res, db_res)
 
         if not args.json_summary:
-            print("net-db-sentinel v1.0.0 | Author: Samudra Hembrom (@samudrahembrom) | Authorized Use Only")
+            print("net-db-sentinel v1.0.0 | Author: Arnab Hembrom (@arnabhembrom) | Authorized Use Only")
 
         if args.export_csv:
             out_csv = export_telemetry_csv(events, project_root / args.export_csv, project_root)
