@@ -110,3 +110,12 @@ net-db-sentinel/
 * **[Methodology & Threat Model (`docs/METHODOLOGY.md`)](docs/METHODOLOGY.md):** Covers the 6-vector network/TLS/database/AI-triage threat model and cross-layer bypass boundaries.
 * **[Empirical Benchmarks (`docs/BENCHMARKS.md`)](docs/BENCHMARKS.md):** Full latency, prompt-injection sanitization, tarpit resilience, and token-compression benchmarks.
 * **Companion Sensors in the Ecosystem:** [`sec-audit-lab`](https://github.com) (Linux host posture sensor) and `runtime-watchdog` (kernel `auditd` syscall monitor).
+
+---
+
+## Author & Attribution
+
+* **Author:** Arnab Hembrom
+* **Project:** Neuro-Symbolic Autonomous Cyber Defense & Purple-Team Research Stack (Layer 2: Network, TLS & Database Exposure Sentinel)
+* **License:** Released under the [MIT License](LICENSE).
+
