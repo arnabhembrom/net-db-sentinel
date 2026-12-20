@@ -1,5 +1,7 @@
 # `net-db-sentinel` (`v1.0.0`)
 
+[![DOI](https://zenodo.org/badge/github/1497550807.svg)](https://doi.org/10.5281/zenodo.25427958)
+
 **Governance-Bounded External Attack-Surface, TLS/X.509 & Database Exposure Drift Auditor**  
 **Author:** Arnab Hembrom (`@arnabhembrom`) | **License:** MIT
 
